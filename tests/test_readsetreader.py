@@ -281,3 +281,40 @@ def test_allele_dection_multi_02():
     expected["Read64"] = [(102, 2), (106, 3)]
     for read in readset:
         assert expected[read.name] == [(v.position, v.allele) for v in read]
+
+
+def test_allele_detection_lowercase_alleles():
+    """REF and ALT are case insensitive, see issue #637"""
+
+    def detected_alleles(path, mav, lowercase):
+        bam_reader = PhasedInputReader(
+            [f"{path}.bam"],
+            reference="tests/data/alleledetection.fasta",
+            numeric_sample_ids=NumericSampleIds(),
+            ignore_read_groups=True,
+            only_snvs=False,
+            mapq_threshold=20,
+        )
+        vcf_path = path.rpartition(".")[0] + ".vcf"
+        vcf_reader = VcfReader(vcf_path, phases=False, only_snvs=False, mav=mav)
+        table = next(iter(vcf_reader))
+        variants = table.variants
+        if lowercase:
+            for variant in variants:
+                variant.reference_allele = variant.reference_allele.lower()
+                if mav:
+                    variant.alternative_alleles = tuple(
+                        alt.lower() for alt in variant.alternative_alleles
+                    )
+                else:
+                    variant.alternative_allele = variant.alternative_allele.lower()
+        readset, _ = bam_reader.read(table.chromosome, variants, vcf_reader.samples[0])
+        return {read.name: [(v.position, v.allele) for v in read] for read in readset}
+
+    for path, mav in [
+        ("tests/data/alleledetection.biallelic.05", False),
+        ("tests/data/alleledetection.multiallelic.01", True),
+    ]:
+        expected = detected_alleles(path, mav, lowercase=False)
+        assert any(allele > 0 for alleles in expected.values() for _, allele in alleles)
+        assert detected_alleles(path, mav, lowercase=True) == expected

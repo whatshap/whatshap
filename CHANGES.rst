@@ -7,6 +7,8 @@ development version
 
 * :issue:`624`: `haplotag` now ignores invalid BX tags (linked-read
   barcodes).
+* :issue:`637`: Fixed ALT alleles that are lowercase in the VCF not being
+  detected in reads.
 * Dropped support for Python 3.9 and Python 3.10
 * Started supporting Python 3.14
 
