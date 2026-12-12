@@ -772,7 +772,7 @@ class ReadSetReader:
 
             alt_temp = (
                 reference[variant.position - left_ref_bases : variant.position]
-                + variant.alternative_allele
+                + variant.alternative_allele.upper()
                 + reference[
                     variant.position
                     + len(variant.reference_allele) : variant.position
@@ -826,7 +826,8 @@ class ReadSetReader:
             right_pad = reference[pos + len(variant.reference_allele) : pos + right_ref_bases]
             padded_alleles = [reference[pos - left_ref_bases : pos + right_ref_bases]]
             for alt in variant.get_alt_allele_list():
-                padded_alleles.append(left_pad + alt + right_pad)
+                # The reference and the reads are uppercase, VCF alleles may not be
+                padded_alleles.append(left_pad + alt.upper() + right_pad)
 
         if use_affine:
             assert gap_start is not None
