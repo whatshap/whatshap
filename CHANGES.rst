@@ -7,6 +7,8 @@ development version
 
 * :issue:`624`: `haplotag` now ignores invalid BX tags (linked-read
   barcodes).
+* :issue:`636`: ``haplotagphase`` no longer crashes on genotypes with a missing
+  allele such as ``1/.`` or ``./.``.
 * Dropped support for Python 3.9 and Python 3.10
 * Started supporting Python 3.14
 
