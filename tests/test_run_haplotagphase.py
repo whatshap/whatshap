@@ -2,6 +2,9 @@
 Tests for whatshap haplotagphase module
 """
 
+import pysam
+import pytest
+
 from whatshap.cli.haplotagphase import compute_votes, run_haplotagphase
 from whatshap.core import Read
 
@@ -21,6 +24,35 @@ def test_haplotagphase(tmpdir):
         assert len(table.phases) == 1
         n_unphased = sum(1 for phase in table.phases[0] if phase is None)
         assert n_unphased == 4
+
+
+@pytest.mark.parametrize("missing_gt", ["1/.", "./."])
+def test_haplotagphase_missing_allele(tmpdir, missing_gt):
+    with open("tests/data/pacbio/variants_haplotagphase.vcf") as f:
+        lines = f.read().splitlines()
+    n_records = 0
+    for i, line in enumerate(lines):
+        if line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        _, sep, rest = fields[-1].partition(":")
+        fields[-1] = missing_gt + sep + rest
+        lines[i] = "\t".join(fields)
+        n_records += 1
+    vcf = tmpdir.join("input.vcf")
+    vcf.write("\n".join(lines) + "\n")
+
+    outvcf = tmpdir.join("output.vcf")
+    run_haplotagphase(
+        variant_file=str(vcf),
+        alignment_file="tests/data/pacbio/haplotagged.bam",
+        reference="tests/data/pacbio/reference.fasta",
+        output=outvcf,
+    )
+    with pysam.VariantFile(str(outvcf)) as vf:
+        records = list(vf)
+    assert len(records) == n_records
+    assert not any(call.phased for record in records for call in record.samples.values())
 
 
 def test_nomav_haplototagphase(tmpdir):

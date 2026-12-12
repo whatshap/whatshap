@@ -740,6 +740,10 @@ class ReadSetReader:
         if any(alt.startswith("<") for alt in variant.get_alt_allele_list()):
             return None, None
 
+        # The genotype is unknown (for example ./. or 1/.), so there is no allele to choose from
+        if restricted_variants is not None and not restricted_variants.as_vector():
+            return None, None
+
         left_cigar_iterator = ReadSetReader.split_cigar_left(cigartuples, i, consumed)
         right_cigar_iterator = ReadSetReader.split_cigar_right(cigartuples, i, consumed)
 
