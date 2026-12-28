@@ -1298,7 +1298,7 @@ It assigns phase information to a variant if the majority of reads containing th
     Assigns information to the variant only if at least x percent of reads support the assignment (default value is 70).
 
 ``-c x``
-    Ignores variants that lie inside homopolymers of length at least x (default value is 10).
+    Ignores variants that lie inside homopolymers longer than x (default value is 10).
 
 ``--only-indels``
     Assigns information only to indel events.

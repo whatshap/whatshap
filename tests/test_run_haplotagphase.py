@@ -2,10 +2,12 @@
 Tests for whatshap haplotagphase module
 """
 
-from whatshap.cli.haplotagphase import compute_votes, run_haplotagphase
+import pytest
+
+from whatshap.cli.haplotagphase import compute_votes, consensus, run_haplotagphase
 from whatshap.core import Read
 
-from whatshap.vcf import VcfReader
+from whatshap.vcf import VcfReader, BiallelicVcfVariant
 
 
 def test_haplotagphase(tmpdir):
@@ -20,7 +22,7 @@ def test_haplotagphase(tmpdir):
     for table in tables:
         assert len(table.phases) == 1
         n_unphased = sum(1 for phase in table.phases[0] if phase is None)
-        assert n_unphased == 4
+        assert n_unphased == 5
 
 
 def test_nomav_haplototagphase(tmpdir):
@@ -37,7 +39,7 @@ def test_nomav_haplototagphase(tmpdir):
         assert len(table.phases) == 1
         print([phase for phase in table.phases[0]])
         n_unphased = sum(1 for phase in table.phases[0] if phase is None)
-        assert n_unphased == 6
+        assert n_unphased == 7
 
 
 def test_compute_votes():
@@ -74,3 +76,46 @@ def test_compute_votes():
         },
     )
     assert votes == expected_votes
+
+
+@pytest.mark.parametrize(
+    "cutoff,phased_lengths",
+    [
+        (0, [3, 9, 10, 11, 20]),
+        (3, [3]),
+        (9, [3, 9]),
+        (10, [3, 9, 10]),
+        (20, [3, 9, 10, 11, 20]),
+    ],
+)
+@pytest.mark.parametrize("before", [False, True])
+def test_consensus_cut_homopolymers(cutoff, phased_lengths, before):
+    """Variants next to homopolymers longer than the cutoff are not phased"""
+    refseq = ""
+    position_to_length = {}
+    for length in [3, 9, 10, 11, 20]:
+        if before:
+            refseq += "CG" + length * "A"
+            position_to_length[len(refseq) - 1] = length
+        else:
+            refseq += "CG"
+            position_to_length[len(refseq) - 1] = length
+            refseq += length * "A"
+    refseq += "CG"
+
+    super_reads, _ = consensus(
+        only_indels=False,
+        gap_threshold=70,
+        cut_homopolymers=cutoff,
+        refseq=refseq,
+        change={
+            pos: BiallelicVcfVariant(pos, refseq[pos], refseq[pos] + "T")
+            for pos in position_to_length
+        },
+        phased=dict.fromkeys(position_to_length),
+        votes={pos: {(0, 0): 30, (0, 1): 0} for pos in position_to_length},
+        id_to_allele={pos: {0: 0, 1: 1} for pos in position_to_length},
+    )
+
+    for read in super_reads:
+        assert [position_to_length[variant.position] for variant in read] == phased_lengths
