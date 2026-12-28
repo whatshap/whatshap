@@ -7,6 +7,9 @@ development version
 
 * :issue:`624`: `haplotag` now ignores invalid BX tags (linked-read
   barcodes).
+* Fixed the ``--cut-poly`` option of ``haplotagphase``, which had no effect:
+  Variants within homopolymers longer than the cutoff (default: 10) were phased
+  although they should have been ignored.
 * Dropped support for Python 3.9 and Python 3.10
 * Started supporting Python 3.14
 

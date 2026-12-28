@@ -249,9 +249,11 @@ def consensus(
             if only_indels and change[pos].is_snv():
                 continue
             if cut_homopolymers > 0:
+                # Count one base beyond the cutoff to be able to detect longer homopolymers
+                threshold = cut_homopolymers + 1
                 max_length = max(
-                    length_of_homopolymer(refseq, pos + 1, 1, cut_homopolymers),
-                    length_of_homopolymer(refseq, pos, -1, cut_homopolymers),
+                    length_of_homopolymer(refseq, pos + 1, 1, threshold),
+                    length_of_homopolymer(refseq, pos, -1, threshold),
                 )
                 if max_length > cut_homopolymers:
                     continue
