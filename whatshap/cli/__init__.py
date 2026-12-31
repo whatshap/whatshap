@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from whatshap.bam import (
     AlignmentFileNotIndexedError,
-    EmptyAlignmentFileError,
+    UnreadableAlignmentFileError,
     SampleNotFoundError,
     ReferenceNotFoundError,
 )
@@ -32,7 +32,7 @@ def open_readset_reader(*args, **kwargs):
             f"The file '{e.args[0]}' is not indexed. Please create the appropriate BAM/CRAM "
             'index with "samtools index"'
         )
-    except EmptyAlignmentFileError as e:
+    except UnreadableAlignmentFileError as e:
         raise CommandLineError(
             f"No reads could be retrieved from '{e.args[0]}'. If this is a CRAM file, possibly the "
             "reference could not be found. Try to use --reference=... or check your "
