@@ -77,6 +77,31 @@ def test_haplotag_fails_if_index_missing(tmp_path):
         run_haplotag(variant_file=vcf_path, alignment_file="tests/data/haplotag.bam", output=outbam)
 
 
+def test_haplotag_bam_without_reads(tmp_path):
+    inbam = tmp_path / "empty.bam"
+    outbam = tmp_path / "output.bam"
+    with (
+        pysam.AlignmentFile("tests/data/haplotag.bam") as infile,
+        pysam.AlignmentFile(inbam, mode="wb", template=infile),
+    ):
+        pass
+    pysam.index(str(inbam))
+    run_haplotag(variant_file="tests/data/haplotag_1.vcf.gz", alignment_file=inbam, output=outbam)
+    with pysam.AlignmentFile(outbam) as af:
+        assert list(af.fetch(until_eof=True)) == []
+
+
+def test_haplotag_fails_if_cram_reference_missing(tmp_path, monkeypatch):
+    # If REF_PATH is not set, htslib tries to retrieve the reference via the internet
+    monkeypatch.setenv("REF_PATH", "/does/not/exist")
+    with pytest.raises(CommandLineError, match="No reads could be retrieved"):
+        run_haplotag(
+            variant_file="tests/data/pacbio/phased.vcf.gz",
+            alignment_file="tests/data/pacbio/pacbio.cram",
+            output=tmp_path / "output.bam",
+        )
+
+
 def test_haplotag_cli_parser(tmp_path):
     """
     This test captures an error in the parser of the cli haplotag

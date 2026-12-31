@@ -31,7 +31,7 @@ class ReferenceNotFoundError(Exception):
     pass
 
 
-class EmptyAlignmentFileError(Exception):
+class UnreadableAlignmentFileError(Exception):
     pass
 
 
@@ -70,11 +70,12 @@ class SampleBamReader(BamReader):
 
         # For CRAM files, AlignmentFile.fetch() does not raise an error if the
         # reference could not be retrieved; it just returns an empty list.
-        # To detect this situation, we treat all empty alignment files as an error.
-        try:
-            next(fetcher)
-        except StopIteration:
-            raise EmptyAlignmentFileError(path) from None
+        # An error is raised in this situation only when using until_eof=True.
+        if next(fetcher, None) is None:
+            try:
+                next(self._samfile.fetch(until_eof=True, multiple_iterators=True), None)
+            except OSError:
+                raise UnreadableAlignmentFileError(path) from None
         self._references = frozenset(self._samfile.references)
         self._initialize_sample_to_group_ids()
 

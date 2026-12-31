@@ -7,6 +7,8 @@ development version
 
 * :issue:`624`: `haplotag` now ignores invalid BX tags (linked-read
   barcodes).
+* A BAM or CRAM file that does not contain any reads is now accepted as input
+  instead of being reported as an error.
 * Dropped support for Python 3.9 and Python 3.10
 * Started supporting Python 3.14
 

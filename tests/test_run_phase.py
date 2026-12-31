@@ -107,6 +107,27 @@ def test_cram_no_reference(algorithm):
         )
 
 
+def test_bam_without_reads(algorithm, tmp_path):
+    inbam = tmp_path / "empty.bam"
+    outvcf = tmp_path / "output.vcf"
+    with (
+        pysam.AlignmentFile("tests/data/pacbio/pacbio.bam") as infile,
+        pysam.AlignmentFile(inbam, mode="wb", template=infile),
+    ):
+        pass
+    pysam.index(str(inbam))
+    run_whatshap(
+        phase_input_files=[str(inbam)],
+        variant_file="tests/data/pacbio/variants.vcf",
+        output=outvcf,
+        algorithm=algorithm,
+    )
+    with pysam.VariantFile(outvcf) as vcf:
+        records = list(vcf)
+    assert len(records) == 57
+    assert not any(record.samples[0].phased for record in records)
+
+
 def test_bam_without_readgroup(algorithm):
     run_whatshap(
         phase_input_files=["tests/data/no-readgroup.bam"],
